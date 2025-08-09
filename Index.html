@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DISC TEST</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, 'Noto Sans', sans-serif;
+      margin: 18px;
+      color: #111;
+    }
+    h1 {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+    form {
+      max-width: 900px;
+      margin-top: 10px;
+    }
+    .question {
+      border: 1px solid #e6e6e6;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+    .item {
+      background: #fafafa;
+      padding: 8px;
+      border-radius: 6px;
+      text-align: left;
+    }
+    .stmt {
+      font-size: 13px;
+      margin-top: 6px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .symbol-inline svg {
+      width: 40px;
+      height: 40px;
+      stroke: black;
+      stroke-width: 2;
+      fill: none;
+    }
+    .radios {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    label.radio {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    input[type="radio"]:disabled + span {
+      color: #999;
+      cursor: not-allowed;
+    }
+    button {
+      background: #0366d6;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .results {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f6f9ff;
+      border: 1px solid #e0edff;
+    }
+    .totals {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .total-box {
+      flex: 1;
+      padding: 8px;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid #dedede;
+      text-align: center;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .error {
+      color: #b00020;
+      margin-top: 8px;
+    }
+    @media (max-width: 800px) {
+      .row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>DISC TEST</h1>
+  <form id="discForm">
+    <div id="questions"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+      <button type="button" id="calculate">คำนวณผล</button>
+      <button type="button" id="reset">รีเซ็ต</button>
+      <div id="error" class="error"></div>
+    </div>
+    <div class="results" id="results" hidden>
+      <strong>สรุปผลคะแนน</strong>
+      <div class="totals" style="margin-top:8px">
+        <div class="total-box"><div class="symbol-inline" style="display:inline-block;width:20px;height:20px;margin-right:8px;"><svg viewBox="0 0 24 24" style="width:20px;height:20px;" stroke="black" stroke-width="2" fill="none"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></div><span id="totalD">0</span></div>
+        <div class="total-box"><div class="symbol-inline" style="display:inline-block;width:20px;height:20px;margin-right:8px;"><svg viewBox="0 0 24 24" style="width:20px;height:20px;" stroke="black" stroke-width="2" fill="none"><circle cx="12" cy="12" r="9"/></svg></div><span id="totalI">0</span></div>
+        <div class="total-box"><div class="symbol-inline" style="display:inline-block;width:20px;height:20px;margin-right:8px;"><svg viewBox="0 0 24 24" style="width:20px;height:20px;" stroke="black" stroke-width="2" fill="none"><path d="M12 21s-6-4.5-6-9.5a4 4 0 0 1 8 0 4 4 0 0 1 8 0c0 5-6 9.5-6 9.5z"/></svg></div><span id="totalS">0</span></div>
+        <div class="total-box"><div class="symbol-inline" style="display:inline-block;width:20px;height:20px;margin-right:8px;"><svg viewBox="0 0 24 24" style="width:20px;height:20px;" stroke="black" stroke-width="2" fill="none"><polygon points="12 4 20 20 4 20"/></svg></div><span id="totalC">0</span></div>
+      </div>
+      <div style="margin-top:8px; font-weight:bold">
+        คะแนนรวมทั้งหมด: <span id="grandTotal">0</span> / จำกัดสูงสุด 200
+      </div>
+    </div>
+  </form>
+
+  <script>
+    const questions = [
+      ["△ ฉันชอบที่จะทำงานทุกอย่างให้ถูกต้อง", "❤ ฉันเป็นคนใจเย็นและเป็นคนง่ายๆ", "□ ฉันจะบอกคุณตรงๆ ถ้าฉันไม่เห็นด้วยกับคุณ", "○ ฉันเป็นคนมีชีวิตชีวา"],
+      ["○ ฉันชอบพบปะผู้คน", "□ ฉันสามารถปรับตัวต่อความเปลี่ยนแปลงได้ง่าย", "△ ฉันจะทำทุกอย่างให้ได้มาตรฐาน", "❤ ฉันไม่ใช่คนโกรธง่าย"],
+      ["❤ ฉันชอบช่วยเหลือคนอื่น", "△ ปกติฉันเก็บความรู้สึกได้ดี", "□ ฉันชอบทำตามที่ฉันคิด", "○ ฉันพูดคุยกับคนง่าย"],
+      ["□ ฉันชอบแข่งขันกับคนอื่น", "○ ฉันเชื่อใจคนง่าย", "❤ ฉันยอมให้คนอื่นเป็นผู้นำ", "△ ฉันชอบวางแผนก่อนที่จะลงมือทำ"],
+      ["△ ฉันต้องการทุกอย่างให้ถูกต้อง", "❤ ฉันไม่ว่าที่จะต้องทำงานซ้ำๆ", "○ ฉันเป็นคนมีความสุขและร่าเริง", "□ ฉันต้องการแก้ปัญหาอย่างรวดเร็ว"],
+      ["○ ฉันเป็นคนสนุกสนาน", "□ ฉันชอบเป็นผู้นำ", "△ ฉันต้องการทำทุกอย่างให้ถูกต้องตั้งแต่แรก", "❤ ฉันฟังคนอื่นด้วยความใจเย็น"],
+      ["□ ฉันชอบบอกคนอื่นว่าต้องทำอะไร", "○ ฉันตื่นเต้นง่ายกับทุกเรื่อง", "❤ ฉันชอบฟังมากกว่าพูด", "△ ฉันชอบทำทุกอย่างด้วยความระมัดระวัง"],
+      ["❤ ฉันยินดีที่จะทำตามคำสั่ง", "△ ฉันมักจะคิดก่อนพูด", "□ ฉันต้องการทำทุกอย่างให้เสร็จอย่างรวดเร็ว", "○ ฉันชอบอยู่ในหมู่ผู้คน"],
+      ["□ ฉันชอบที่จะเป็นคนแรกที่ทำอะไรใหม่ๆ", "○ ฉันมีบุคลิกที่ร่าเริงและสนุกสนาน", "△ ฉันชอบให้มีการอธิบายกฎเกณฑ์อย่างชัดเจน", "❤ ฉันมักจะเข้าใจความรู้สึกผู้อื่น"],
+      ["○ ฉันมองโลกในแง่ดีเสมอ", "❤ ฉันไม่ว่าอะไรถ้าคนอื่นอยากทำอย่างที่เขาต้องการ", "□ ฉันเป็นคนเข้มแข็งและมุ่งมั่น", "△ ฉันทำตามคำสั่ง"],
+      ["○ ฉันไม่คิดมากและมองโลกในแง่ดี", "❤ ฉันจะยืดหยุ่นผ่อนปรนกับผู้อื่น", "□ ฉันกล้าแสดงความคิดเห็น", "△ ฉันชอบใช้เวลาอยู่คนเดียว"],
+      ["❤ ฉันจะอลุ้มอล่วยเพื่อไม่ให้ขัดแย้ง", "□ ฉันชอบริเริ่มและการเปลี่ยนแปลงใหม่ๆ", "○ ฉันรักเพื่อนพ้อง เข้าสังคมได้ง่าย", "△ ฉันรอบคอบและระมัดระวังเสมอ"],
+      ["△ ฉันให้ความสำคัญกับข้อมูล ข้อเท็จจริง", "□ ฉันตั้งใจแน่วแน่ที่จะบรรลุเป้าหมาย", "○ ฉันผู้กมิตรกับคนได้ง่าย", "❤ ฉันเป็นคนเสมอต้นเสมอปลาย"],
+      ["□ ฉันเข้มแข็งและไม่เหนียมอาย", "○ ฉันมีอารมณ์ขัน มีชีวิตชีวา", "❤ ฉันยินดีช่วยเหลือผู้ที่เดือดร้อน", "△ ฉันจะรักษากฎกติกาที่วางไว้"],
+      ["○ ฉันโน้มน้าวผู้อื่นได้ดี", "△ ฉันยึดมั่นในหลักการ", "❤ ฉันชอบทำงานตามขั้นตอน", "□ ฉันไม่ชอบการรอคอย"],
+      ["❤ ฉันรักสงบไม่ชอบความขัดแย้ง", "△ ฉันเก็บความรู้สึกส่วนตัวได้ดี", "□ ฉันกล้าที่จะเสี่ยง", "○ ฉันเปิดเผยตัวเองได้ดี"],
+      ["△ ฉันเป็นคนช่างสังเกตุ", "❤ ฉันอยู่ในกรอบประเพณี", "○ ฉันร่าเริงแจ่มใสอารมณ์ดี", "□ ฉันเป็นตัวของตัวเอง"],
+      ["□ ฉันกล้าแสดงจุดยืนของตนเอง", "❤ ฉันชอบดูแลเพื่อนๆ", "△ ฉันจะนิ่งๆ เป็นคนเรียบร้อย", "○ ฉันไม่ชอบอยู่ในกรอบกติกา"],
+      ["○ ฉันเป็นที่รู้จักของผู้คน", "□ ฉันยืนหยัดในสิทธิของตน", "△ ฉันให้ความสำคัญกับรายละเอียด", "❤ ฉันมักกังวลต่อความรู้สึกของผู้อื่น"],
+      ["□ ฉันจะบอกว่าต้องการอะไร", "○ ฉันมองชีวิตในด้านที่ดี", "❤ ฉันจะว่าไง ว่าตามกันได้", "△ ฉันชอบการวางแผนล่วงหน้า"]
+    ];
+
+    const symbolOrder = ['△', '❤', '□', '○']; // เรียงตามคำถามแต่ละข้อที่ให้มา
+
+    const symbolKey = { '□': 'D', '○': 'I', '❤': 'S', '△': 'C' };
+
+    const questionsDiv = document.getElementById('questions');
+
+    // สร้าง svg symbol ตามตัวอักษร
+    function getSymbolSVG(sym) {
+      switch (sym) {
+        case '□':
+          return `<svg viewBox="0 0 24 24" stroke="black" stroke-width="2" fill="none"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>`;
+        case '○':
+          return `<svg viewBox="0 0 24 24" stroke="black" stroke-width="2" fill="none"><circle cx="12" cy="12" r="9"/></svg>`;
+        case '❤':
+          return `<svg viewBox="0 0 24 24" stroke="black" stroke-width="2" fill="none"><path d="M12 21s-6-4.5-6-9.5a4 4 0 0 1 8 0 4 4 0 0 1 8 0c0 5-6 9.5-6 9.5z"/></svg>`;
+        case '△':
+          return `<svg viewBox="0 0 24 24" stroke="black" stroke-width="2" fill="none"><polygon points="12 4 20 20 4 20"/></svg>`;
+        default:
+          return '';
+      }
+    }
+
+    function createQuestion(qIndex, arr) {
+      const div = document.createElement('div');
+      div.className = 'question';
+      const h = document.createElement('div');
+      h.innerHTML = `<strong>คำถาม ${qIndex + 1}</strong>`;
+      div.appendChild(h);
+
+      const row = document.createElement('div');
+      row.className = 'row';
+
+      for (let i = 0; i < 4; i++) {
+        const item = document.createElement('div');
+        item.className = 'item';
+
+        // แยกสัญลักษณ์และข้อความ
+        const sym = arr[i].slice(0, 1);
+        const text = arr[i].slice(2);
+
+        // สร้าง symbol svg
+        const symbolDiv = document.createElement('div');
+        symbolDiv.className = 'symbol-inline';
+        symbolDiv.innerHTML = getSymbolSVG(sym);
+
+        // ข้อความพร้อมสัญลักษณ์
+        const stmt = document.createElement('div');
+        stmt.className = 'stmt';
+        stmt.appendChild(symbolDiv);
+
+        const spanText = document.createElement('span');
+        spanText.textContent = text;
+        stmt.appendChild(spanText);
+
+        item.appendChild(stmt);
+
+        // ช่องเลือกคะแนน 4 3 2 1
+        const radios = document.createElement('div');
+        radios.className = 'radios';
+        for (let v = 4; v >= 1; v--) {
+          const lab = document.createElement('label');
+          lab.className = 'radio';
+          lab.innerHTML = `<input type="radio" name="q${qIndex + 1}_${sym}" value="${v}" data-group="q${qIndex + 1}"><span>${v}</span>`;
+          radios.appendChild(lab);
+        }
+        item.appendChild(radios);
+
+        row.appendChild(item);
+      }
+
+      div.appendChild(row);
+      return div;
+    }
+
+    questions.forEach((q, i) => {
+      questionsDiv.appendChild(createQuestion(i, q));
+    });
+
+    // ห้ามให้คะแนนซ้ำในข้อนั้น (ถ้าเลือกคะแนน 3 ข้ออื่นห้ามเลือก 3 อีกในข้อนั้น)
+    // เพิ่มความสามารถในการยกเลิกการเลือกโดยคลิกซ้ำ
+    document.addEventListener('click', e => {
+      if (e.target.matches('input[type="radio"]')) {
+        const clickedRadio = e.target;
+        const group = clickedRadio.getAttribute('data-group');
+        
+        // ถ้าคลิกที่ radio ที่ถูกเลือกแล้ว ให้ยกเลิกการเลือก
+        if (clickedRadio.getAttribute('data-was-checked') === 'true') {
+          clickedRadio.checked = false;
+          clickedRadio.removeAttribute('data-was-checked');
+          
+          // เปิดใช้งาน radio ทั้งหมดในกลุ่มเดียวกัน
+          document.querySelectorAll(`input[data-group='${group}']`).forEach(input => {
+            input.disabled = false;
+          });
+          return;
+        }
+        
+        // อัปเดตสถานะการเลือก
+        document.querySelectorAll(`input[data-group='${group}']`).forEach(input => {
+          input.removeAttribute('data-was-checked');
+        });
+        clickedRadio.setAttribute('data-was-checked', 'true');
+        
+        // ตรวจสอบค่าที่ถูกเลือกและปิดใช้งานค่าเดียวกันในกลุ่มเดียวกัน
+        const selectedValues = new Set([...document.querySelectorAll(`input[data-group='${group}']:checked`)].map(el => el.value));
+        document.querySelectorAll(`input[data-group='${group}']`).forEach(input => {
+          if (!input.checked && selectedValues.has(input.value)) {
+            input.disabled = true;
+          } else {
+            if (!selectedValues.has(input.value)) input.disabled = false;
+          }
+        });
+      }
+    });
+
+    // คำนวณผล
+    document.getElementById('calculate').addEventListener('click', () => {
+      document.getElementById('error').textContent = '';
+      const totals = { D: 0, I: 0, S: 0, C: 0 };
+      let answeredCount = 0;
+
+      // ตรวจว่าตอบครบทุกคำถามไหม
+      for (let i = 1; i <= questions.length; i++) {
+        const radiosChecked = document.querySelectorAll(`input[data-group='q${i}']:checked`);
+        if (radiosChecked.length !== 4) {
+          document.getElementById('error').textContent = `กรุณาให้คะแนนครบ 4 ข้อในคำถามที่ ${i}`;
+          return;
+        }
+      }
+
+      // รวมคะแนน
+      for (let i = 1; i <= questions.length; i++) {
+        for (const sym of symbolOrder) {
+          const input = document.querySelector(`input[name="q${i}_${sym}"]:checked`);
+          if (input) {
+            const score = parseInt(input.value, 10);
+            const key = symbolKey[sym];
+            totals[key] += score;
+          }
+        }
+      }
+
+      // คำนวณยอดรวม
+      const grandTotal = totals.D + totals.I + totals.S + totals.C;
+
+      if (grandTotal > 200) {
+        document.getElementById('error').textContent = 'คะแนนรวมทั้งหมดเกิน 200 กรุณาตรวจสอบคะแนนใหม่';
+        document.getElementById('results').hidden = true;
+        return;
+      }
+
+      // แสดงผล
+      document.getElementById('totalD').textContent = totals.D;
+      document.getElementById('totalI').textContent = totals.I;
+      document.getElementById('totalS').textContent = totals.S;
+      document.getElementById('totalC').textContent = totals.C;
+      document.getElementById('grandTotal').textContent = grandTotal;
+      document.getElementById('results').hidden = false;
+    });
+
+    // รีเซ็ต
+    document.getElementById('reset').addEventListener('click', () => {
+      document.getElementById('error').textContent = '';
+      document.getElementById('results').hidden = true;
+      document.getElementById('grandTotal').textContent = '0';
+      document.getElementById('totalD').textContent = '0';
+      document.getElementById('totalI').textContent = '0';
+      document.getElementById('totalS').textContent = '0';
+      document.getElementById('totalC').textContent = '0';
+      document.querySelectorAll('input[type=radio]').forEach(i => {
+        i.checked = false;
+        i.disabled = false;
+        i.removeAttribute('data-was-checked');
+      });
+    });
+  </script>
+</body>
+</html>
